@@ -16,19 +16,9 @@
 #include <PubSubClient.h>
 #include <ArduinoJson.h>
 
-// ---- CONFIG: edit these ----------------------------------------------------
-const char* WIFI_SSID     = "YOUR_WIFI_SSID";
-const char* WIFI_PASSWORD = "YOUR_WIFI_PASSWORD";
-const char* MQTT_HOST     = "192.168.1.140";  // <-- your Raspberry Pi's LAN IP
-const uint16_t MQTT_PORT  = 1883;
-const char* MQTT_TOPIC    = "plant/happyplant/telemetry";
-const char* MQTT_CLIENTID = "happyplant-esp32c6";
-
-const int   MOISTURE_PIN  = A0;    // capacitive soil sensor analog pin
-const int   AIR_VALUE     = 3200;  // raw ADC reading in dry air  (calibrate!)
-const int   WATER_VALUE   = 1400;  // raw ADC reading in water     (calibrate!)
-const unsigned long PUBLISH_INTERVAL_MS = 60000UL;  // publish every 60s
-// ---------------------------------------------------------------------------
+// All configuration lives in config.h (git-ignored).
+// Copy config.example.h -> config.h and fill in your values.
+#include "config.h"
 
 WiFiClient wifiClient;
 PubSubClient mqtt(wifiClient);

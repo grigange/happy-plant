@@ -2,23 +2,41 @@ services:
   mqtt:
     image: eclipse-mosquitto:2
     container_name: plant_mqtt_broker
-    restart: always
+    restart: unless-stopped
     ports:
-      - "1883:1883"
+      - "${MOSQUITTO_PORT:-1883}:1883"
     volumes:
       - ./mosquitto/config:/mosquitto/config
       - ./mosquitto/data:/mosquitto/data
       - ./mosquitto/log:/mosquitto/log
+    healthcheck:
+      # Broker is healthy if we can round-trip a message through it.
+      test: ["CMD-SHELL", "mosquitto_sub -t healthcheck -C 1 -W 3 -i hc-sub & mosquitto_pub -t healthcheck -m ok -i hc-pub; wait $$!"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
   nodered:
     build: ./nodered
     container_name: plant_nodered
-    restart: always
+    restart: unless-stopped
     depends_on:
-      - mqtt
+      mqtt:
+        condition: service_healthy
     ports:
-      - "1880:1880"
+      - "${NODERED_PORT:-1880}:1880"
     environment:
-      - TZ=Europe/Athens
+      - TZ=${TZ:-UTC}
+      - MQTT_HOST=${MQTT_HOST:-mqtt}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_TOPIC=${MQTT_TOPIC:-plant/happyplant/telemetry}
+      - MOISTURE_THRESHOLD=${MOISTURE_THRESHOLD:-30}
     volumes:
       - ./nodered/data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:1880/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s

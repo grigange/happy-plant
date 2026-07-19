@@ -1,3 +1,7 @@
+# Local environment config & secrets — NEVER commit
+.env
+firmware/happy-plant/config.h
+
 # Runtime data / logs from the container volumes — not source
 mosquitto/data/
 mosquitto/log/
