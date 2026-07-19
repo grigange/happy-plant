@@ -16,29 +16,33 @@ services:
       retries: 3
       start_period: 10s
 
-  nodered:
-    build: ./nodered
-    container_name: plant_nodered
+  # Web dashboard: ingests MQTT -> SQLite and serves the single-page UI + API.
+  web:
+    build: ./web
+    container_name: plant_web
     restart: unless-stopped
     depends_on:
       mqtt:
         condition: service_healthy
     ports:
-      - "${NODERED_PORT:-1880}:1880"
+      - "${WEB_PORT:-8080}:8080"
     environment:
       - TZ=${TZ:-UTC}
       - MQTT_HOST=${MQTT_HOST:-mqtt}
       - MQTT_PORT=${MQTT_PORT:-1883}
-      - MQTT_TOPIC=${MQTT_TOPIC:-plant/happyplant/telemetry}
+      # Wildcard subscription: one `+` level per plant id.
+      - MQTT_TOPIC=${MQTT_SUB_TOPIC:-plant/+/telemetry}
       - MOISTURE_THRESHOLD=${MOISTURE_THRESHOLD:-30}
+      - DB_PATH=/data/plant.db
+      - WEB_PORT=8080
     volumes:
-      - ./nodered/data:/data
+      - plant_data:/data
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:1880/',r=>process.exit(r.statusCode<500?0:1)).on('error',()=>process.exit(1))\""]
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/api/plants').status==200 else 1)\""]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 40s
+      start_period: 15s
 
   # Opt-in fake-hardware publisher. Runs only when explicitly enabled:
   #   docker compose --profile sim up -d --build simulator
@@ -53,7 +57,9 @@ services:
     environment:
       - MQTT_HOST=${MQTT_HOST:-mqtt}
       - MQTT_PORT=${MQTT_PORT:-1883}
-      - MQTT_TOPIC=${MQTT_TOPIC:-plant/happyplant/telemetry}
+      # `{plant}` is replaced with each simulated plant id.
+      - MQTT_TOPIC_TEMPLATE=${MQTT_TOPIC_TEMPLATE:-plant/{plant}/telemetry}
+      - SIM_PLANTS=${SIM_PLANTS:-monstera,basil,fern}
       - SIM_INTERVAL=${SIM_INTERVAL:-5}
       - SIM_WATER_AT=${SIM_WATER_AT:-25}
       - SIM_DRY_RATE=${SIM_DRY_RATE:-1.2}
@@ -61,3 +67,4 @@ services:
 
 volumes:
   mosquitto_data:
+  plant_data:

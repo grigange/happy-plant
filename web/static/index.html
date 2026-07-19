@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f4ede1" />
+  <title>Happy Plant</title>
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌿</text></svg>" />
+  <!-- Import map lets scene.js do `import * as THREE from 'three'` with the
+       locally vendored build. No CDN, no bundler. -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main class="app">
+
+    <!-- Top bar: plant identity + picker -->
+    <header class="topbar">
+      <div class="plant-id">
+        <span class="plant-emoji" id="plant-emoji">🌿</span>
+        <div class="plant-names">
+          <span class="plant-name" id="plant-name">Happy Plant</span>
+          <span class="plant-location" id="plant-location"></span>
+        </div>
+      </div>
+      <div class="picker">
+        <select id="plant-select" aria-label="Choose a plant"></select>
+        <span class="picker-chevron" aria-hidden="true">▾</span>
+      </div>
+    </header>
+
+    <!-- Card 1: the living 3D plant hero -->
+    <section class="card hero">
+      <div class="scene-wrap" id="scene-wrap">
+        <canvas id="scene" aria-label="3D plant"></canvas>
+      </div>
+      <div class="readout">
+        <div class="moisture">
+          <span class="moisture-value" id="moisture-value">--</span>
+          <span class="moisture-unit">%</span>
+        </div>
+        <span class="moisture-label">soil moisture</span>
+        <span class="status-pill" id="status-pill" data-status="unknown">…</span>
+      </div>
+      <div class="secondary" id="secondary">
+        <div class="stat"><span class="stat-icon">🌡</span><span id="stat-temp">--°</span></div>
+        <div class="stat"><span class="stat-icon">💧</span><span id="stat-humidity">-- %rh</span></div>
+      </div>
+    </section>
+
+    <!-- Card 2: history graph -->
+    <section class="card graph-card">
+      <div class="graph-head">
+        <h2 class="graph-title">Moisture</h2>
+        <span class="graph-range" id="graph-range">last 7 days</span>
+      </div>
+      <div class="graph-wrap" id="graph-wrap">
+        <!-- svg injected by graph.js -->
+      </div>
+      <div class="range-pills" id="range-pills" role="tablist">
+        <button class="pill is-active" data-range="week"    role="tab">Week</button>
+        <button class="pill"           data-range="month"   role="tab">Month</button>
+        <button class="pill"           data-range="3months" role="tab">3M</button>
+        <button class="pill"           data-range="year"    role="tab">Year</button>
+        <button class="pill"           data-range="all"     role="tab">All</button>
+      </div>
+    </section>
+
+    <footer class="foot">🌿 Happy Plant</footer>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

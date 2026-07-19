@@ -1,0 +1,17 @@
+{
+  "monstera": {
+    "name": "Monstera",
+    "location": "Living room",
+    "emoji": "🌿"
+  },
+  "basil": {
+    "name": "Basil",
+    "location": "Kitchen sill",
+    "emoji": "🌱"
+  },
+  "fern": {
+    "name": "Fern",
+    "location": "Bathroom shelf",
+    "emoji": "🌾"
+  }
+}
