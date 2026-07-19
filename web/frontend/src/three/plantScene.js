@@ -32,9 +32,9 @@ export function createScene(canvas) {
 
   const scene = new THREE.Scene();
 
-  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
-  camera.position.set(0, 1.35, 6.2);
-  camera.lookAt(0, 1.05, 0);
+  const camera = new THREE.PerspectiveCamera(35, 2, 0.4, 200);
+  camera.position.set(0, 1.75, 7);
+  camera.lookAt(0, 1.55, 0);
 
   // ── Lighting: soft ambient + warm key for a cozy, hand-made feel ──────
   scene.add(new THREE.HemisphereLight(0xfff6e6, 0x7a6a52, 0.9));
