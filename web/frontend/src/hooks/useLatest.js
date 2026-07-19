@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getLatest } from '../api';
-
-const POLL_MS = 10000;
+import { getLatest, POLL_MS } from '../api';
 
 // Polls the latest reading for one plant every 10s; cleans up on id change /
 // unmount. Keeps the last good value if a poll fails.

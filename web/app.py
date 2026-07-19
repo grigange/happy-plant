@@ -43,16 +43,36 @@ BASE_DIR    = Path(__file__).resolve().parent
 STATIC_DIR  = Path(os.getenv("STATIC_DIR", BASE_DIR / "frontend" / "dist"))
 PLANTS_FILE = BASE_DIR / "plants.json"
 
-# ── Time ranges → (window seconds, bucket seconds) for downsampling ─────────
-# Keeps every history payload to a few hundred points regardless of range.
+# ── Time ranges → window seconds (None = whole history) ────────────────────
 DAY = 86400
 RANGES = {
-    "week":     (7 * DAY,        3600),      # hourly
-    "month":    (30 * DAY,       6 * 3600),  # every 6h
-    "3months":  (90 * DAY,       DAY),       # daily
-    "year":     (365 * DAY,      7 * DAY),   # weekly
-    "all":      (None,           7 * DAY),   # weekly, whole history
+    "week":     7 * DAY,
+    "month":    30 * DAY,
+    "3months":  90 * DAY,
+    "year":     365 * DAY,
+    "all":      None,
 }
+
+# Bucket sizes are chosen from the data actually present, not from the range
+# name. A fixed per-range bucket assumes the plant has been logging for months:
+# a sensor deployed 20 minutes ago has hundreds of readings but they all fall in
+# one hourly bucket, so "week" renders a single flat dot. Picking the finest
+# bucket that still fits the point budget keeps a brand-new plant readable and a
+# multi-year history small.
+BUCKETS = [
+    60, 5 * 60, 15 * 60, 30 * 60,           # minutes
+    3600, 3 * 3600, 6 * 3600, 12 * 3600,    # hours
+    DAY, 2 * DAY, 7 * DAY, 30 * DAY,        # days
+]
+TARGET_POINTS = 240
+
+
+def pick_bucket(span):
+    """Finest nice bucket that keeps the payload under TARGET_POINTS."""
+    for b in BUCKETS:
+        if span / b <= TARGET_POINTS:
+            return b
+    return BUCKETS[-1]
 
 
 # ── Database ────────────────────────────────────────────────────────────────
@@ -254,9 +274,25 @@ def api_history(plant_id):
     range_key = request.args.get("range", "week")
     if range_key not in RANGES:
         range_key = "week"
-    window, bucket = RANGES[range_key]
+    window = RANGES[range_key]
 
     since = None if window is None else int(time.time()) - window
+
+    conn = db_connect()
+
+    # How much data is actually in the window? The bucket follows from that.
+    span_sql = "SELECT MIN(ts) AS lo, MAX(ts) AS hi FROM readings WHERE plant_id = ?"
+    span_params = [plant_id]
+    if since is not None:
+        span_sql += " AND ts >= ?"
+        span_params.append(since)
+    span_row = conn.execute(span_sql, span_params).fetchone()
+
+    if span_row["lo"] is None:
+        conn.close()
+        return jsonify({"range": range_key, "bucket": None, "t": [], "moisture": []})
+
+    bucket = pick_bucket(span_row["hi"] - span_row["lo"])
 
     # Average moisture per time bucket so payloads stay small even for "all".
     sql = (
@@ -269,12 +305,13 @@ def api_history(plant_id):
         params.append(since)
     sql += " GROUP BY bucket ORDER BY bucket ASC"
 
-    conn = db_connect()
     rows = conn.execute(sql, params).fetchall()
     conn.close()
 
     return jsonify({
         "range": range_key,
+        # The client formats axis ticks from the real span, not the range name.
+        "bucket": bucket,
         "t": [row["bucket"] for row in rows],
         "moisture": [
             round(row["moisture"], 1) if row["moisture"] is not None else None
