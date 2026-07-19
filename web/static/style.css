@@ -1,0 +1,205 @@
+/* ── Happy Plant — Terracotta & moss theme ─────────────────────────────────
+   Cozy, earthy, mobile-first. All colors as custom properties so the mood
+   stays consistent between the CSS and the Three.js scene / SVG graph. */
+
+:root {
+  /* Palette */
+  --sand:        #f4ede1;   /* warm cream page background */
+  --sand-deep:   #ebe0cd;   /* subtle track / inactive outline */
+  --card:        #fffaf2;   /* off-white card */
+  --ink:         #4a3f35;   /* warm dark brown text */
+  --ink-soft:    #8c7d6b;   /* muted secondary text */
+  --clay:        #c06b4c;   /* terracotta accent */
+  --clay-deep:   #a9553a;   /* pressed terracotta */
+  --moss:        #6b8e5a;   /* healthy green (data + gauge) */
+  --moss-soft:   #9fb98c;   /* light moss */
+  --dry:         #b98a4b;   /* needs-water amber/brown */
+
+  --shadow:      0 10px 30px rgba(74, 63, 53, 0.10);
+  --radius:      24px;
+  --radius-sm:   16px;
+
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue",
+          Arial, "Noto Sans", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--sand);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  /* soft radial warmth behind everything */
+  background:
+    radial-gradient(120% 60% at 50% -10%, #faf5ec 0%, var(--sand) 55%) fixed;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app {
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Top bar ──────────────────────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 4px 0;
+}
+
+.plant-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.plant-emoji { font-size: 2rem; line-height: 1; }
+.plant-names { display: flex; flex-direction: column; min-width: 0; }
+.plant-name {
+  font-size: 1.25rem; font-weight: 700; color: var(--ink);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.plant-location { font-size: 0.8rem; color: var(--ink-soft); }
+
+.picker { position: relative; display: inline-flex; align-items: center; }
+.picker select {
+  appearance: none; -webkit-appearance: none;
+  font: inherit; font-weight: 600; color: var(--ink);
+  background: var(--card);
+  border: 1.5px solid var(--sand-deep);
+  border-radius: 999px;
+  padding: 10px 34px 10px 16px;
+  min-height: 44px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.picker-chevron {
+  position: absolute; right: 14px; pointer-events: none;
+  color: var(--ink-soft); font-size: 0.9rem;
+}
+
+/* ── Cards ────────────────────────────────────────────────────────────── */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+
+/* Hero card with the 3D plant */
+.hero { display: flex; flex-direction: column; align-items: center; }
+
+.scene-wrap {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 46vh;
+  position: relative;
+}
+.scene-wrap canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+}
+
+.readout {
+  display: flex; flex-direction: column; align-items: center;
+  margin-top: -8px;
+}
+.moisture { display: flex; align-items: baseline; gap: 2px; color: var(--ink); }
+.moisture-value { font-size: 4rem; font-weight: 800; line-height: 1; letter-spacing: -1px; }
+.moisture-unit  { font-size: 1.6rem; font-weight: 700; color: var(--ink-soft); }
+.moisture-label { font-size: 0.9rem; color: var(--ink-soft); margin-top: 2px; letter-spacing: 0.02em; }
+
+.status-pill {
+  margin-top: 12px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 0.85rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.status-pill::before {
+  content: ""; width: 8px; height: 8px; border-radius: 50%;
+  background: currentColor;
+}
+.status-pill[data-status="healthy"]     { background: #e8efe0; color: var(--moss); }
+.status-pill[data-status="needs_water"] { background: #f6e7d4; color: var(--dry); }
+.status-pill[data-status="unknown"]     { background: var(--sand-deep); color: var(--ink-soft); }
+
+.secondary {
+  display: flex; gap: 14px; margin-top: 18px;
+  width: 100%; justify-content: center;
+}
+.stat {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--sand);
+  border-radius: 999px;
+  padding: 9px 16px;
+  font-size: 0.9rem; font-weight: 600; color: var(--ink);
+}
+.stat-icon { font-size: 1rem; }
+
+/* ── Graph card ───────────────────────────────────────────────────────── */
+.graph-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.graph-title { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--ink); }
+.graph-range { font-size: 0.8rem; color: var(--ink-soft); }
+
+.graph-wrap {
+  width: 100%;
+  height: 170px;
+  position: relative;
+}
+.graph-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.graph-empty {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-soft); font-size: 0.9rem;
+}
+
+.range-pills {
+  display: flex; gap: 8px; margin-top: 16px;
+  justify-content: space-between;
+}
+.pill {
+  flex: 1;
+  font: inherit; font-weight: 600; font-size: 0.85rem;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1.5px solid var(--sand-deep);
+  border-radius: 999px;
+  min-height: 42px;
+  padding: 0 4px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.06s;
+}
+.pill:hover { border-color: var(--moss-soft); }
+.pill:active { transform: scale(0.96); }
+.pill.is-active {
+  background: var(--clay);
+  border-color: var(--clay);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(192, 107, 76, 0.35);
+}
+
+/* ── Footer ───────────────────────────────────────────────────────────── */
+.foot {
+  text-align: center; color: var(--ink-soft);
+  font-size: 0.8rem; padding: 8px 0 4px;
+}
+
+/* Desktop: a touch more breathing room */
+@media (min-width: 520px) {
+  .app { padding-top: 28px; }
+  .moisture-value { font-size: 4.5rem; }
+}

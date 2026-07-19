@@ -6,11 +6,13 @@ firmware/happy-plant/config.h
 mosquitto/data/
 mosquitto/log/
 
-# Node-RED runtime state; keep flows.json + settings, ignore the rest
-nodered/data/*
-!nodered/data/flows.json
-!nodered/data/settings.js
-nodered/data/.config.*
-nodered/data/node_modules/
-nodered/data/.flows.json.backup
-nodered/data/lib/
+# Python bytecode / local venvs
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Local SQLite dev artifacts (production DB lives in a docker volume)
+*.db
+*.db-wal
+*.db-shm
