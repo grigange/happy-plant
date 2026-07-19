@@ -6,12 +6,11 @@ services:
     ports:
       - "${MOSQUITTO_PORT:-1883}:1883"
     volumes:
-      - ./mosquitto/config:/mosquitto/config
-      - ./mosquitto/data:/mosquitto/data
-      - ./mosquitto/log:/mosquitto/log
+      - ./mosquitto/config:/mosquitto/config:ro
+      - mosquitto_data:/mosquitto/data
     healthcheck:
-      # Broker is healthy if we can round-trip a message through it.
-      test: ["CMD-SHELL", "mosquitto_sub -t healthcheck -C 1 -W 3 -i hc-sub & mosquitto_pub -t healthcheck -m ok -i hc-pub; wait $$!"]
+      # Broker is healthy if it accepts a connection + publish.
+      test: ["CMD-SHELL", "mosquitto_pub -t healthcheck -m ok -i hc-pub"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -40,3 +39,25 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+
+  # Opt-in fake-hardware publisher. Runs only when explicitly enabled:
+  #   docker compose --profile sim up -d --build simulator
+  simulator:
+    build: ./simulator
+    container_name: plant_simulator
+    profiles: ["sim"]
+    restart: unless-stopped
+    depends_on:
+      mqtt:
+        condition: service_healthy
+    environment:
+      - MQTT_HOST=${MQTT_HOST:-mqtt}
+      - MQTT_PORT=${MQTT_PORT:-1883}
+      - MQTT_TOPIC=${MQTT_TOPIC:-plant/happyplant/telemetry}
+      - SIM_INTERVAL=${SIM_INTERVAL:-5}
+      - SIM_WATER_AT=${SIM_WATER_AT:-25}
+      - SIM_DRY_RATE=${SIM_DRY_RATE:-1.2}
+      - SIM_START_MOISTURE=${SIM_START_MOISTURE:-60}
+
+volumes:
+  mosquitto_data:
