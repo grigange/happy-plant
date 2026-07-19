@@ -1,0 +1,12 @@
+# Runtime data / logs from the container volumes — not source
+mosquitto/data/
+mosquitto/log/
+
+# Node-RED runtime state; keep flows.json + settings, ignore the rest
+nodered/data/*
+!nodered/data/flows.json
+!nodered/data/settings.js
+nodered/data/.config.*
+nodered/data/node_modules/
+nodered/data/.flows.json.backup
+nodered/data/lib/
