@@ -41,8 +41,26 @@ a sensible default name.
 | `web`   | `./web` (Python + Flask) | 8080 | MQTT→SQLite ingest + dashboard + JSON API |
 | `simulator` | `./simulator` (opt-in) | — | Fakes several ESP32 sensors |
 
-The dashboard is plain static files (vanilla JS, one vendored copy of Three.js
-for the 3D plant, a hand-rolled SVG graph) — **no build step, no CDN**.
+The dashboard is a **React app** (Vite build) with **React Router** for its views
+— an all-plants overview, a per-plant dashboard (`/plant/:id`), and a settings
+page. The 3D plant uses **Three.js** and the moisture history uses **uPlot**. The
+built bundle is baked into the `web` image and served by Flask, which falls back
+to `index.html` for client-side routes. Source lives in `web/frontend/`.
+
+### Frontend development
+
+```bash
+# hot-reloading UI dev — Vite on :5173, proxying /api to the web container on :8080
+docker compose up -d              # (or --profile sim) for the API + live data
+npm --prefix web/frontend install # first run only
+npm --prefix web/frontend run dev # open http://localhost:5173
+
+# or just: ./scripts/dev.sh   (brings up the stack + starts Vite)
+```
+
+Ship UI-only changes to the Pi without an image rebuild via `./scripts/deploy-ui.sh`
+(builds locally, copies the bundle into the running container). A full rebuild
+(`docker compose up -d --build`) bakes the current UI into the image.
 
 ## Configuration (environment variables)
 

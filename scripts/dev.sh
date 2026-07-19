@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# Local hot-reload dev loop:
-#   - starts the stack (mqtt + web + simulator) with the dev override
-#     (bind-mounted source, Flask debug)
-#   - starts browser-sync, which proxies the Flask server and live-reloads /
-#     injects CSS when anything under web/static changes.
+# Local dev loop:
+#   - brings up the stack (mqtt + web + simulator) so the JSON API + live data exist
+#   - runs the Vite dev server (React hot reload), which proxies /api → the web
+#     container on :8080.
 #
 # Usage:  ./scripts/dev.sh      (run from the repo root)
-# Then open the browser-sync URL it prints (http://localhost:3000).
+# Then open the Vite URL it prints (http://localhost:5173).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-echo "▶ starting stack (docker compose + dev override)…"
+echo "▶ starting stack (docker compose + simulator)…"
 docker compose --profile sim up -d --build
 
-echo "▶ installing dev deps (first run only)…"
-npm install --no-audit --no-fund
+echo "▶ installing frontend deps (first run only)…"
+npm --prefix web/frontend install --no-audit --no-fund
 
-echo "▶ starting browser-sync on http://localhost:3000 (proxying :8080)…"
-echo "  edit web/static/* → the browser updates automatically."
-npm run serve
+echo "▶ starting Vite dev server on http://localhost:5173 (proxying /api → :8080)…"
+echo "  edit web/frontend/src/* → the browser hot-reloads."
+npm --prefix web/frontend run dev

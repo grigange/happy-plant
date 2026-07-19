@@ -12,8 +12,9 @@ __pycache__/
 .venv/
 venv/
 
-# Node dev tooling (browser-sync) — not shipped
+# Node / frontend build artifacts — not source
 node_modules/
+web/frontend/dist/
 
 # Local SQLite dev artifacts (production DB lives in a docker volume)
 *.db
