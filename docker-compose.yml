@@ -37,6 +37,9 @@ services:
       - WEB_PORT=8080
     volumes:
       - plant_data:/data
+      # Serve the UI straight from disk so UI-only updates need no rebuild:
+      # push new files to ./web/static and hard-refresh the browser.
+      - ./web/static:/app/static
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8080/api/plants').status==200 else 1)\""]
       interval: 30s

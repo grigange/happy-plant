@@ -1,0 +1,12 @@
+{
+  "name": "happy-plant-dev",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dev tooling for the Happy Plant dashboard (browser-sync hot reload). Not shipped to the Pi.",
+  "scripts": {
+    "serve": "browser-sync start --proxy localhost:8080 --files \"web/static/**/*\" --no-notify --no-open --port 3000"
+  },
+  "devDependencies": {
+    "browser-sync": "^3.0.2"
+  }
+}

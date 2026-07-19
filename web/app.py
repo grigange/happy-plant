@@ -293,9 +293,18 @@ def static_files(filename):
 
 def main():
     db_init()
-    threading.Thread(target=start_mqtt, name="mqtt", daemon=True).start()
-    print(f"[web] serving on 0.0.0.0:{WEB_PORT}", flush=True)
-    app.run(host="0.0.0.0", port=WEB_PORT, threaded=True)
+    debug = os.getenv("FLASK_DEBUG") == "1"
+    if debug:
+        # Don't let the browser cache static files during development.
+        app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+    # Under the debug reloader the module is imported twice (a watcher parent
+    # and the serving child). Only the serving child sets WERKZEUG_RUN_MAIN, so
+    # gate the MQTT subscription on it to avoid two subscribers double-writing.
+    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        threading.Thread(target=start_mqtt, name="mqtt", daemon=True).start()
+    print(f"[web] serving on 0.0.0.0:{WEB_PORT} (debug={debug})", flush=True)
+    app.run(host="0.0.0.0", port=WEB_PORT, debug=debug,
+            use_reloader=debug, threaded=True)
 
 
 if __name__ == "__main__":

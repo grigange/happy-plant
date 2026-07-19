@@ -101,7 +101,7 @@ body {
 .scene-wrap {
   width: 100%;
   aspect-ratio: 1 / 1;
-  max-height: 46vh;
+  max-height: 75vh;
   position: relative;
 }
 .scene-wrap canvas {
