@@ -1,17 +1,16 @@
-// ── Happy Plant — living 3D plant scene ────────────────────────────────────
-// A procedurally-built low-poly plant in a terracotta pot. One public method,
-// setMoisture(pct), drives its mood: high moisture = upright & moss-green,
-// low = drooping & dry-brown. Gentle idle sway keeps it feeling alive.
-//
-// Fully self-contained: no GLTF asset, no CDN. Three.js is vendored locally
-// and resolved via the import map in index.html.
+// ── Happy Plant — living 3D plant scene (framework-agnostic) ───────────────
+// A minimal procedurally-built potted sprout. createScene(canvas) returns an
+// imperative handle; the React <PlantScene> component owns its lifecycle.
+//   setState('sad'|'medium'|'healthy') drives the mood; dispose() tears the
+//   scene down cleanly on unmount so we don't leak WebGL contexts / listeners.
 
 import * as THREE from 'three';
 
-// Palette (kept in sync with style.css)
+// Palette (kept in sync with styles/index.css)
 const COL = {
   moss:   new THREE.Color('#6b8e5a'),
   mossLo: new THREE.Color('#557046'),
+  medium: new THREE.Color('#9caf5a'),  // yellow-green, the mid mood
   dry:    new THREE.Color('#b98a4b'),
   dryLo:  new THREE.Color('#8f6a38'),
   clay:   new THREE.Color('#c06b4c'),
@@ -20,14 +19,14 @@ const COL = {
   soilDry:new THREE.Color('#8a6a45'),
 };
 
+// Discrete mood → animated "level" (0 = sad/dry, 0.5 = medium, 1 = healthy).
+const LEVELS = { sad: 0.0, medium: 0.5, healthy: 1.0 };
+
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 export function createScene(canvas) {
-  const renderer = new THREE.WebGLRenderer({
-    canvas, antialias: true, alpha: true,
-  });
-  // Cap DPR so the Raspberry Pi / phones don't render at absurd resolutions.
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -47,7 +46,7 @@ export function createScene(canvas) {
   scene.add(fill);
 
   // ── Root groups ───────────────────────────────────────────────────────
-  const plant = new THREE.Group();      // whole plant, swayed as one
+  const plant = new THREE.Group();
   scene.add(plant);
 
   // Pot (terracotta) — a slightly tapered cylinder + rim.
@@ -66,86 +65,72 @@ export function createScene(canvas) {
   soil.position.y = 1.08;
   plant.add(soil);
 
-  // ── Foliage: several stems, each ending in a leaf. Grouped so we can
-  //    droop them and recolor them together. ─────────────────────────────
-  const foliage = new THREE.Group();
-  foliage.position.y = 1.1;
-  plant.add(foliage);
-
+  // ── A single central shoot ────────────────────────────────────────────
+  const stemMat = new THREE.MeshStandardMaterial({ color: COL.mossLo, roughness: 0.7 });
   const leafMat = new THREE.MeshStandardMaterial({
     color: COL.moss, roughness: 0.6, metalness: 0.0,
     side: THREE.DoubleSide, flatShading: true,
   });
-  const stemMat = new THREE.MeshStandardMaterial({ color: COL.mossLo, roughness: 0.7 });
+
+  const STEM_H = 1.25;
+  const SOIL_Y = 1.1;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, STEM_H, 8), stemMat);
+  stem.position.y = SOIL_Y + STEM_H / 2;
+  plant.add(stem);
+
+  // ── Foliage: a few leaves radiating from the top of the shoot ─────────
+  const foliage = new THREE.Group();
+  foliage.position.y = SOIL_Y + STEM_H;
+  plant.add(foliage);
 
   const leafGeo = makeLeafGeometry();
-  const stems = [];
-  const STEM_COUNT = 6;
-  for (let i = 0; i < STEM_COUNT; i++) {
-    const angle = (i / STEM_COUNT) * Math.PI * 2 + 0.4;
-    const lean = 0.28 + (i % 3) * 0.06;          // outward lean of the stem
-    const height = 1.1 + (i % 2) * 0.35;         // stem length
-    const pivot = new THREE.Group();             // pivot at the soil
+  const leaves = [];
+  const LEAF_COUNT = 5;
+  for (let i = 0; i < LEAF_COUNT; i++) {
+    const angle = (i / LEAF_COUNT) * Math.PI * 2 + 0.3;
+    const baseTilt = 0.32 + (i % 2) * 0.12;
+    const pivot = new THREE.Group();
     pivot.rotation.y = angle;
 
-    const stemGroup = new THREE.Group();         // tilted forward for droop
-    stemGroup.rotation.z = lean;
-
-    const stem = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.035, 0.06, height, 6), stemMat,
-    );
-    stem.position.y = height / 2;
-    stemGroup.add(stem);
-
+    const arm = new THREE.Group();
+    arm.rotation.z = baseTilt;
     const leaf = new THREE.Mesh(leafGeo, leafMat);
-    leaf.position.y = height;
-    leaf.rotation.x = -0.5;
-    leaf.scale.setScalar(0.9 + (i % 3) * 0.15);
-    stemGroup.add(leaf);
+    leaf.scale.setScalar(0.85 + (i % 3) * 0.12);
+    arm.add(leaf);
 
-    pivot.add(stemGroup);
+    pivot.add(arm);
     foliage.add(pivot);
-    stems.push({ pivot, stemGroup, baseLean: lean, phase: i * 1.7 });
+    leaves.push({ arm, baseTilt, phase: i * 1.7 });
   }
-
-  // A central shoot so the middle isn't empty.
   {
-    const stemGroup = new THREE.Group();
-    const h = 1.7;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, h, 6), stemMat);
-    stem.position.y = h / 2;
-    stemGroup.add(stem);
+    const arm = new THREE.Group();
     const leaf = new THREE.Mesh(leafGeo, leafMat);
-    leaf.position.y = h; leaf.rotation.x = -0.3; leaf.scale.setScalar(1.1);
-    stemGroup.add(leaf);
-    foliage.add(stemGroup);
-    stems.push({ pivot: null, stemGroup, baseLean: 0, phase: 0.5, center: true });
+    leaf.scale.setScalar(1.05);
+    arm.add(leaf);
+    foliage.add(arm);
+    leaves.push({ arm, baseTilt: 0, phase: 0.5, center: true });
   }
 
   // ── Mood state ────────────────────────────────────────────────────────
-  let moisture = 0.6;        // current, animated (0..1)
-  let target = 0.6;          // where we're heading (0..1)
+  let level = 1.0;
+  let target = 1.0;
 
   function applyMood(m) {
-    // m: 0 (bone dry) .. 1 (well watered)
     const dry = 1 - m;
-
-    // Leaf & stem color: moss when happy → brown when dry.
-    leafMat.color.copy(COL.dry).lerp(COL.moss, m);
-    stemMat.color.copy(COL.dryLo).lerp(COL.mossLo, m);
-    // Soil: pale/dry → dark/moist.
-    soilMat.color.copy(COL.soilDry).lerp(COL.soil, m);
-
-    // Droop: when dry, stems fold outward/downward and foliage sags.
-    for (const s of stems) {
-      const droop = dry * (s.center ? 0.5 : 0.9);
-      s.stemGroup.rotation.z = s.baseLean + droop;
+    if (m < 0.5) {
+      leafMat.color.copy(COL.dry).lerp(COL.medium, m / 0.5);
+    } else {
+      leafMat.color.copy(COL.medium).lerp(COL.moss, (m - 0.5) / 0.5);
     }
-    // Whole canopy sinks a little and closes up when thriving.
-    foliage.scale.setScalar(lerp(0.92, 1.06, m));
-    foliage.position.y = lerp(1.0, 1.12, m);
+    stemMat.color.copy(COL.dryLo).lerp(COL.mossLo, m);
+    soilMat.color.copy(COL.soilDry).lerp(COL.soil, m);
+    for (const s of leaves) {
+      const droop = dry * (s.center ? 0.5 : 0.9);
+      s.arm.rotation.z = s.baseTilt + droop;
+    }
+    foliage.scale.setScalar(lerp(0.9, 1.06, m));
   }
-  applyMood(moisture);
+  applyMood(level);
 
   // ── Render loop with visibility pause ─────────────────────────────────
   const clock = new THREE.Clock();
@@ -165,19 +150,16 @@ export function createScene(canvas) {
     rafId = requestAnimationFrame(frame);
     const t = clock.getElapsedTime();
 
-    // Ease current moisture toward target.
-    moisture += (target - moisture) * 0.05;
-    applyMood(moisture);
+    level += (target - level) * 0.05;
+    applyMood(level);
 
-    // Idle life: whole-plant sway + a gentle per-leaf shimmer that's livelier
-    // when healthy and sluggish when parched.
-    const vigor = 0.4 + moisture * 0.6;
+    const vigor = 0.4 + level * 0.6;
     plant.rotation.z = Math.sin(t * 0.7) * 0.02 * vigor;
     plant.rotation.x = Math.sin(t * 0.5 + 1.0) * 0.015 * vigor;
-    for (const s of stems) {
-      s.stemGroup.rotation.x = Math.sin(t * 1.3 + s.phase) * 0.03 * vigor;
+    for (const s of leaves) {
+      s.arm.rotation.x = Math.sin(t * 1.3 + s.phase) * 0.03 * vigor;
     }
-    plant.rotation.y += 0.0015; // slow turntable
+    plant.rotation.y += 0.0015;
 
     renderer.render(scene, camera);
   }
@@ -186,26 +168,39 @@ export function createScene(canvas) {
   function stop() { running = false; if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
 
   // Pause when the tab is hidden or the canvas scrolls out of view.
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stop(); else start();
-  });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver((entries) => {
-      for (const e of entries) { if (e.isIntersecting) start(); else stop(); }
-    }, { threshold: 0.05 }).observe(canvas);
-  }
+  const onVisibility = () => { if (document.hidden) stop(); else start(); };
+  document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('resize', resize);
+  let io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver((entries) => {
+      for (const e of entries) { if (e.isIntersecting) start(); else stop(); }
+    }, { threshold: 0.05 });
+    io.observe(canvas);
+  }
 
   resize();
   start();
 
   return {
-    /** pct: 0..100 soil moisture */
-    setMoisture(pct) {
-      if (typeof pct !== 'number' || Number.isNaN(pct)) return;
-      target = clamp01(pct / 100);
+    /** state: 'sad' | 'medium' | 'healthy' (unknown values hold the current mood) */
+    setState(state) {
+      const v = LEVELS[state];
+      if (typeof v === 'number') target = clamp01(v);
     },
     resize,
+    dispose() {
+      stop();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', resize);
+      if (io) io.disconnect();
+      leafGeo.dispose();
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) obj.material.dispose();
+      });
+      renderer.dispose();
+    },
   };
 }
 

@@ -8,8 +8,9 @@ One small process that does two things:
   2. Serves the single-page dashboard (static files) plus a tiny JSON API the
      page polls for live values and history.
 
-This replaces the old Node-RED stack. No time-series database, no framework on
-the front end — just SQLite + Flask here, and vanilla JS + Three.js in the page.
+This replaces the old Node-RED stack. No time-series database — just SQLite +
+Flask here, serving the built React single-page app (Vite bundle) and a tiny
+JSON API. Client-side routes (React Router) fall back to index.html.
 
 MQTT payload contract (unchanged from the ESP32 / simulator):
 
@@ -38,7 +39,8 @@ WEB_PORT          = int(os.getenv("WEB_PORT", "8080"))
 MOISTURE_THRESHOLD = float(os.getenv("MOISTURE_THRESHOLD", "30"))
 
 BASE_DIR    = Path(__file__).resolve().parent
-STATIC_DIR  = BASE_DIR / "static"
+# The built Vite bundle. Overridable so `flask` can point elsewhere in dev.
+STATIC_DIR  = Path(os.getenv("STATIC_DIR", BASE_DIR / "frontend" / "dist"))
 PLANTS_FILE = BASE_DIR / "plants.json"
 
 # ── Time ranges → (window seconds, bucket seconds) for downsampling ─────────
@@ -287,8 +289,14 @@ def index():
 
 
 @app.get("/<path:filename>")
-def static_files(filename):
-    return send_from_directory(STATIC_DIR, filename)
+def static_or_spa(filename):
+    """Serve a real built asset if it exists; otherwise fall back to index.html
+    so client-side routes (e.g. /plant/monstera, /settings) resolve on refresh /
+    deep-link. The /api/* routes are registered above and still take precedence."""
+    target = STATIC_DIR / filename
+    if target.is_file():
+        return send_from_directory(STATIC_DIR, filename)
+    return send_from_directory(STATIC_DIR, "index.html")
 
 
 def main():

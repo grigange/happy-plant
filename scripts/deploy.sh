@@ -9,11 +9,11 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PI="${PI:-riu@192.168.1.140}"
-TS="$(date +%Y%m%d-%H%M%S)"
+# TS="$(date +%Y%m%d-%H%M%S)"
 
-echo "▶ backing up current Pi copy → ~/happy-plant-backup-$TS.tgz …"
-ssh -o BatchMode=yes "$PI" \
-  "tar czf ~/happy-plant-backup-$TS.tgz --exclude='happy-plant/mosquitto/data' -C ~ happy-plant"
+# echo "▶ backing up current Pi copy → ~/happy-plant-backup-$TS.tgz …"
+# ssh -o BatchMode=yes "$PI" \
+#   "tar czf ~/happy-plant-backup-$TS.tgz --exclude='happy-plant/mosquitto/data' -C ~ happy-plant"
 
 echo "▶ pushing source → $PI:~/happy-plant …"
 tar czf - \

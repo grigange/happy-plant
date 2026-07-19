@@ -1,6 +1,6 @@
 /* ── Happy Plant — Terracotta & moss theme ─────────────────────────────────
    Cozy, earthy, mobile-first. All colors as custom properties so the mood
-   stays consistent between the CSS and the Three.js scene / SVG graph. */
+   stays consistent between the CSS and the Three.js scene / uPlot chart. */
 
 :root {
   /* Palette */
@@ -35,7 +35,6 @@ html, body {
 }
 
 body {
-  /* soft radial warmth behind everything */
   background:
     radial-gradient(120% 60% at 50% -10%, #faf5ec 0%, var(--sand) 55%) fixed;
   min-height: 100vh;
@@ -52,6 +51,9 @@ body {
   gap: 16px;
 }
 
+a { color: inherit; text-decoration: none; }
+.muted { color: var(--ink-soft); font-size: 0.9rem; }
+
 /* ── Top bar ──────────────────────────────────────────────────────────── */
 .topbar {
   display: flex;
@@ -60,6 +62,23 @@ body {
   gap: 12px;
   padding: 4px 4px 0;
 }
+
+.brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.brand-emoji { font-size: 1.7rem; line-height: 1; }
+.brand-name { font-size: 1.25rem; font-weight: 700; color: var(--ink); }
+
+.topbar-actions { display: inline-flex; align-items: center; gap: 8px; }
+
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px;
+  background: var(--card);
+  border: 1.5px solid var(--sand-deep);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  font-size: 1.1rem; color: var(--ink-soft);
+}
+.icon-btn:hover { border-color: var(--moss-soft); }
 
 .plant-id { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .plant-emoji { font-size: 2rem; line-height: 1; }
@@ -97,11 +116,16 @@ body {
 
 /* Hero card with the 3D plant */
 .hero { display: flex; flex-direction: column; align-items: center; }
+.hero-head {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; margin-bottom: 4px;
+}
+.hero-head .plant-emoji { font-size: 1.8rem; }
 
 .scene-wrap {
   width: 100%;
-  aspect-ratio: 1 / 1;
-  max-height: 75vh;
+  aspect-ratio: 1.5 / 1;
+  max-height: 50vh;
   position: relative;
 }
 .scene-wrap canvas {
@@ -147,6 +171,20 @@ body {
 }
 .stat-icon { font-size: 1rem; }
 
+/* ── Overview grid ────────────────────────────────────────────────────── */
+.overview-grid { display: flex; flex-direction: column; gap: 14px; }
+.plant-card {
+  display: flex; align-items: center; gap: 14px;
+  transition: transform 0.08s, box-shadow 0.15s;
+}
+.plant-card:active { transform: scale(0.985); }
+.plant-card-emoji { font-size: 2rem; line-height: 1; }
+.plant-card-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.plant-card-name { font-weight: 700; color: var(--ink); }
+.plant-card-loc { font-size: 0.8rem; color: var(--ink-soft); }
+.plant-card-foot { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.plant-card-moist { font-size: 1.4rem; font-weight: 800; color: var(--ink); line-height: 1; }
+
 /* ── Graph card ───────────────────────────────────────────────────────── */
 .graph-head {
   display: flex; align-items: baseline; justify-content: space-between;
@@ -160,7 +198,10 @@ body {
   height: 170px;
   position: relative;
 }
-.graph-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* uPlot mounts into .uplot-host; keep it fluid to the card. */
+.uplot-host { width: 100%; }
+.uplot-host .uplot,
+.uplot-host .u-wrap { width: 100% !important; }
 .graph-empty {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
@@ -191,6 +232,17 @@ body {
   color: #fff;
   box-shadow: 0 4px 12px rgba(192, 107, 76, 0.35);
 }
+
+/* ── Settings ─────────────────────────────────────────────────────────── */
+.settings-list { margin: 16px 0; display: flex; flex-direction: column; gap: 10px; }
+.settings-list > div {
+  display: flex; align-items: baseline; justify-content: space-between;
+  border-bottom: 1px solid var(--sand-deep); padding-bottom: 8px;
+}
+.settings-list dt { color: var(--ink-soft); font-size: 0.9rem; }
+.settings-list dd { margin: 0; font-weight: 700; color: var(--ink); }
+.settings-plants { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.settings-plants li { display: flex; align-items: baseline; justify-content: space-between; }
 
 /* ── Footer ───────────────────────────────────────────────────────────── */
 .foot {

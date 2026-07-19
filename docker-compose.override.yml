@@ -1,13 +1,18 @@
 # ── Local development overrides (auto-loaded by `docker compose`) ──────────
-# Bind-mounts the whole web/ source so code changes are live with no rebuild,
-# and turns on Flask debug (auto-restart on app.py edits).
+# Bind-mounts the web/ source so backend changes are live (Flask debug auto-
+# restarts on app.py edits). For the UI, run the Vite dev server on :5173
+# (`npm --prefix web/frontend run dev`) — it proxies /api to this container.
 #
 # This file is for LOCAL dev only — the deploy scripts exclude it, so the Pi
 # never runs in debug or with the source bind-mounted.
 services:
   web:
     volumes:
-      - ./web:/app          # live code (static + app.py) — no rebuild needed
+      # Mount only the backend files — NOT the whole web/ — so the image's baked
+      # frontend/dist (the built UI) stays visible and isn't masked by the
+      # git-ignored host dist. UI dev happens via the Vite dev server on :5173.
+      - ./web/app.py:/app/app.py
+      - ./web/plants.json:/app/plants.json
       - plant_data:/data    # keep the DB volume from the base file
     environment:
-      - FLASK_DEBUG=1       # auto-restart backend + no static caching
+      - FLASK_DEBUG=1       # auto-restart backend on edits
