@@ -14,7 +14,7 @@
 #define WIFI_PASSWORD   "YOUR_WIFI_PASSWORD"
 
 // ---- MQTT ----
-#define MQTT_HOST       "192.168.1.140"   // Raspberry Pi LAN IP
+#define MQTT_HOST       "YOUR_PI_LAN_IP"  // Raspberry Pi LAN IP, e.g. 192.168.1.50
 #define MQTT_PORT       1883
 #define MQTT_TOPIC      "plant/happyplant/telemetry"
 #define MQTT_CLIENTID   "happyplant-esp32c6"

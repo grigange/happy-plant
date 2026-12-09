@@ -8,7 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PI="${PI:-riu@192.168.1.140}"
+PI="${PI:-pi@raspberrypi.local}"
 # TS="$(date +%Y%m%d-%H%M%S)"
 
 # echo "▶ backing up current Pi copy → ~/happy-plant-backup-$TS.tgz …"
@@ -29,4 +29,4 @@ tar czf - \
 echo "▶ rebuild + restart on the Pi …"
 ssh -o BatchMode=yes "$PI" "cd ~/happy-plant && docker compose --profile sim up -d --build"
 
-echo "✓ Full deploy done → http://192.168.1.140:8080"
+echo "✓ Full deploy done → http://${PI#*@}:8080"

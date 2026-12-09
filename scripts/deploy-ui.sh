@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PI="${PI:-riu@192.168.1.140}"
+PI="${PI:-pi@raspberrypi.local}"
 
 echo "▶ building frontend (web/frontend → dist)…"
 npm --prefix web/frontend install --no-audit --no-fund
@@ -21,4 +21,4 @@ echo "▶ copying dist → plant_web:/app/frontend/dist on $PI …"
 tar cf - -C web/frontend/dist . \
   | ssh -C -o BatchMode=yes "$PI" "docker cp - plant_web:/app/frontend/dist"
 
-echo "✓ UI updated. Hard-refresh the dashboard (Ctrl/Cmd-Shift-R): http://192.168.1.140:8080"
+echo "✓ UI updated. Hard-refresh the dashboard (Ctrl/Cmd-Shift-R): http://${PI#*@}:8080"
